@@ -2,7 +2,11 @@
 
 (function () {
   const params = new URLSearchParams(location.search);
-  const API_BASE = (params.get("api") || `${location.protocol}//${location.hostname}:8081`).replace(/\/$/, "");
+  // Chatbot UI and API are served by the same Spring Boot app on port 8082.
+  // Use same-origin requests in the browser; retain a localhost fallback for file previews.
+  const API_BASE = (params.get("api")
+    || (location.protocol.startsWith("http") ? "" : "http://localhost:8082"))
+    .replace(/\/$/, "");
 
   const TOPICS = {
     crops: { title: "Crops", qs: ["What is crop rotation?", "How can I grow rice?", "When should I harvest wheat?"] },
