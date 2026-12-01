@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/AppShell";
 import { ResourceTable, StatusPill, useRows, type ResourceConfig } from "@/components/ResourceTable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { updateRow } from "@/services/crud";
 import { useFarm } from "@/lib/farm-context";
 import type { Budget, Expense, Task } from "@/lib/types";
@@ -27,20 +28,63 @@ const workerCfg: ResourceConfig<R> = {
 };
 const taskCfg: ResourceConfig<Task> = {
   table: "tasks", title: "All tasks", singular: "Task",
+  validate: (values) => {
+    if (values.due_date) {
+      const d = new Date(String(values.due_date));
+      d.setHours(0, 0, 0, 0);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (d < today) {
+        return "Task due date cannot be in the past.";
+      }
+    }
+    return null;
+  },
   fields: [
     { key: "title", label: "Title", required: true },
     { key: "description", label: "Description", type: "textarea" },
     { key: "worker_id", label: "Worker", type: "ref", ref: { table: "workers", label: "name" } },
-    { key: "due_date", label: "Due date", type: "date" },
+    { key: "due_date", label: "Due date", type: "date", minDate: "today" },
     { key: "priority", label: "Priority", type: "select", options: ["low", "medium", "high"], required: true, default: "medium" },
     { key: "status", label: "Status", type: "select", options: ["todo", "in_progress", "done"], required: true, default: "todo" },
   ],
   columns: [
     { key: "title", label: "Task" }, { key: "worker_id", label: "Worker" }, { key: "due_date", label: "Due" },
     { key: "priority", label: "Priority", render: (r) => <StatusPill value={r.priority} tone={r.priority === "high" ? "bad" : "muted"} /> },
-    { key: "status", label: "Status", render: (r) => <StatusPill value={r.status} tone="good" /> },
+    { key: "status", label: "Status", render: (r) => <TaskStatusSelect item={r} /> },
   ],
 };
+
+const TASK_STATUS_LABELS: Record<string, string> = {
+  todo: "Todo",
+  in_progress: "In Progress",
+  done: "Done",
+};
+
+function TaskStatusSelect({ item }: { item: Task }) {
+  const qc = useQueryClient();
+  const mut = useMutation({
+    mutationFn: (status: string) => updateRow("tasks", item.id, { status }),
+    onSuccess: () => {
+      toast.success("Task status updated");
+      qc.invalidateQueries();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  return (
+    <Select value={item.status} onValueChange={(v) => mut.mutate(v)} disabled={mut.isPending}>
+      <SelectTrigger className="h-8 w-[135px] text-xs">
+        <SelectValue>{TASK_STATUS_LABELS[item.status] ?? item.status}</SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="todo">Todo</SelectItem>
+        <SelectItem value="in_progress">In Progress</SelectItem>
+        <SelectItem value="done">Done</SelectItem>
+      </SelectContent>
+    </Select>
+  );
+}
 const budgetCfg: ResourceConfig<Budget> = {
   table: "budgets", title: "Seasonal budgets", singular: "Budget line",
   fields: [
@@ -52,6 +96,18 @@ const budgetCfg: ResourceConfig<Budget> = {
 };
 const expenseCfg: ResourceConfig<Expense> = {
   table: "expenses", title: "Expenses", singular: "Expense", orderBy: "spent_on",
+  validate: (values) => {
+    if (values.spent_on) {
+      const d = new Date(String(values.spent_on));
+      d.setHours(0, 0, 0, 0);
+      const today = new Date();
+      today.setHours(23, 59, 59, 999);
+      if (d > today) {
+        return "Expense date cannot be in the future.";
+      }
+    }
+    return null;
+  },
   fields: [
     { key: "season", label: "Season", default: "Rabi 2026" },
     { key: "category", label: "Category", type: "select", options: ["Seed", "Fertilizer", "Pesticide", "Labour", "Irrigation", "Equipment", "Other"], required: true },

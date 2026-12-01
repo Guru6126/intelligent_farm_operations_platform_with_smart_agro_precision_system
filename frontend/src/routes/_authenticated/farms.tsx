@@ -62,7 +62,7 @@ const farmCfg: ResourceConfig<Farm & Record<string, unknown>> = {
       label: "Name",
       render: (r) => (
         <span className="font-medium">
-          {r.name} {r.is_demo && <StatusPill value="demo" tone="warn" />}
+          {r.name}
         </span>
       ),
     },
@@ -297,7 +297,6 @@ function FarmsPage() {
                 <div>
                   <div className="flex items-start justify-between">
                     <h3 className="text-lg font-semibold">{f.name}</h3>
-                    {f.is_demo && <StatusPill value="demo data" tone="warn" />}
                   </div>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {f.location ?? "No location"} · {f.total_area_acres ?? "?"} acres
@@ -337,7 +336,7 @@ function FarmsPage() {
                   </div>
                 </div>
 
-                {canManage(session.roles) && f.owner_id === session.userId && (
+                {canManage(session.roles) && (
                   <AddMember farmId={f.id} />
                 )}
               </div>
@@ -610,6 +609,7 @@ function PlotCropGrid({
                   >
                     <Link
                       to="/map"
+                      search={{ plotId: String(plot.id), farmId: String(plot.farm_id) }}
                       title={`Mark boundary on map for ${plot.name} (${farm?.name ?? "Farm"})`}
                     >
                       <Compass className="size-3.5" />

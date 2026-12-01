@@ -15,9 +15,16 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useFarm } from "@/lib/farm-context";
 import { useRows } from "@/components/ResourceTable";
-import { insertRow, listRows } from "@/services/crud";
+import { insertRow, listRows, updateRow } from "@/services/crud";
 import { canManage } from "@/lib/auth";
 import type { Plot, Crop } from "@/lib/types";
 import { calculateAreaAcres, calculateAreaHectares } from "@/lib/areaCalculator";
@@ -97,7 +104,27 @@ function MapFocus({ position }: { position: LatLng }) {
   return null;
 }
 
-export default function FarmMap() {
+function createSquareFromCenter([lat, lng]: LatLng, acres: number): LatLng[] {
+  const safeAcres = Number.isFinite(acres) && acres > 0 ? acres : 1;
+  const sideMeters = Math.sqrt(safeAcres * 4046.8564224);
+  const halfSide = sideMeters / 2;
+  const dLat = halfSide / 111320;
+  const dLng = halfSide / (111320 * Math.cos((lat * Math.PI) / 180));
+  return [
+    [lat - dLat, lng - dLng],
+    [lat - dLat, lng + dLng],
+    [lat + dLat, lng + dLng],
+    [lat + dLat, lng - dLng],
+  ];
+}
+
+export default function FarmMap({
+  initialPlotId,
+  initialFarmId,
+}: {
+  initialPlotId?: string;
+  initialFarmId?: string;
+} = {}) {
   const { farms, session, currentFarm } = useFarm();
 
   const plotsQuery = useRows<Plot>("plots");
@@ -110,7 +137,7 @@ export default function FarmMap() {
   const queryClient = useQueryClient();
   const manage = canManage(session.roles);
 
-  const [farmId, setFarmId] = useState(String(currentFarm?.id ?? farms[0]?.id ?? ""));
+  const [farmId, setFarmId] = useState(initialFarmId ?? String(currentFarm?.id ?? farms[0]?.id ?? ""));
   const [points, setPoints] = useState<LatLng[]>([]);
   const [plotName, setPlotName] = useState("");
   const [cropName, setCropName] = useState<CropName>("Rice");
@@ -119,6 +146,26 @@ export default function FarmMap() {
   const [selectedPlotId, setSelectedPlotId] = useState("");
 
   const selectedFarm = farms.find((farm) => String(farm.id) === farmId) ?? currentFarm ?? farms[0];
+  const targetPlot = initialPlotId ? plots.find((p) => String(p.id) === initialPlotId) : undefined;
+
+  const saveBoundary = useMutation({
+    mutationFn: async () => {
+      if (!targetPlot) throw new Error("No target plot selected.");
+      if (points.length !== 4) throw new Error("Click a point on the map first.");
+      const ring = [...points.map(([lat, lng]) => [lng, lat]), [points[0][1], points[0][0]]];
+      await updateRow("plots", targetPlot.id, {
+        boundary_geojson: { type: "Polygon", coordinates: [ring] },
+      });
+    },
+    onSuccess: async () => {
+      toast.success(`Boundary saved for ${targetPlot?.name ?? "plot"}.`);
+      setPoints([]);
+      await queryClient.invalidateQueries();
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || "Could not save boundary.");
+    },
+  });
 
   const farmPlots = useMemo(() => {
     const filtered = plots.filter((plot) => !farmId || String(plot.farm_id) === farmId);
@@ -262,9 +309,7 @@ export default function FarmMap() {
           </p>
         </div>
 
-        <Button variant="outline" onClick={resetDrawing} disabled={savePlot.isPending}>
-          + New plot
-        </Button>
+        
       </div>
 
       {/* Summary cards */}
@@ -289,24 +334,27 @@ export default function FarmMap() {
 
       {/* Farm selection */}
       <div className="space-y-4 rounded-2xl border bg-card p-4">
-        <label className="block space-y-1.5">
-          <span className="text-sm font-medium">Select farm</span>
-          <select
-            className="h-10 w-full rounded-lg border bg-background px-3 text-sm"
-            value={farmId}
-            onChange={(event) => {
-              setFarmId(event.target.value);
+        <div className="space-y-1.5">
+          <label htmlFor="farm-select" className="text-sm font-medium">Select farm</label>
+          <Select
+            value={farmId || undefined}
+            onValueChange={(val) => {
+              setFarmId(val);
               resetDrawing();
             }}
           >
-            <option value="">Choose a farm</option>
-            {farms.map((farm) => (
-              <option key={farm.id} value={String(farm.id)}>
-                {farm.name}
-              </option>
-            ))}
-          </select>
-        </label>
+            <SelectTrigger id="farm-select" className="h-10 w-full rounded-xl border border-[#b7d8bd] bg-[#f0f8f1] px-3 text-sm text-[#123b2a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16834a]">
+              <SelectValue placeholder="Choose a farm" />
+            </SelectTrigger>
+            <SelectContent>
+              {farms.map((farm) => (
+                <SelectItem key={farm.id} value={String(farm.id)}>
+                  {farm.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
         {selectedFarm && (
           <p className="text-sm text-muted-foreground">
@@ -314,7 +362,38 @@ export default function FarmMap() {
           </p>
         )}
 
-        {manage && (
+        {manage && targetPlot ? (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-semibold">Mark boundary for {targetPlot.name}</h3>
+                <p className="text-sm text-muted-foreground">
+                  Click one point on the map to automatically place its {targetPlot.area_acres ?? 1} acre boundary.
+                </p>
+              </div>
+              <span className="rounded-full bg-muted px-3 py-1 text-sm">
+                {points.length === 4 ? "1/1 point placed" : "0/1 point"}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                disabled={points.length !== 4 || saveBoundary.isPending}
+                onClick={() => saveBoundary.mutate()}
+              >
+                {saveBoundary.isPending ? "Saving..." : "Save Boundary"}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!points.length || saveBoundary.isPending}
+                onClick={() => setPoints([])}
+              >
+                Clear
+              </Button>
+            </div>
+          </div>
+        ) : manage && (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -359,7 +438,7 @@ export default function FarmMap() {
                 <div className="rounded-lg border p-3">
                   <p className="text-sm text-muted-foreground">Area (acres)</p>
                   <p className="text-xl font-bold">{areaAcres.toFixed(3)}</p>
-                </div>
+rm                </div>
                 <div className="rounded-lg border p-3">
                   <p className="text-sm text-muted-foreground">Area (hectares)</p>
                   <p className="text-xl font-bold">{areaHectares.toFixed(3)}</p>
@@ -372,7 +451,7 @@ export default function FarmMap() {
                 <label className="space-y-1.5">
                   <span className="text-sm font-medium">Plot name *</span>
                   <input
-                    className="h-10 w-full rounded-lg border bg-background px-3 text-sm"
+                    className="h-10 w-full rounded-xl border border-[#b7d8bd] bg-[#f0f8f1] px-3 text-sm text-[#123b2a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16834a]"
                     value={plotName}
                     onChange={(event) => setPlotName(event.target.value)}
                     placeholder="e.g. Ramu Rice Plot"
@@ -380,20 +459,24 @@ export default function FarmMap() {
                   />
                 </label>
 
-                <label className="space-y-1.5">
-                  <span className="text-sm font-medium">Crop *</span>
-                  <select
-                    className="h-10 w-full rounded-lg border bg-background px-3 text-sm"
+                <div className="space-y-1.5">
+                  <label htmlFor="crop-select" className="text-sm font-medium">Crop *</label>
+                  <Select
                     value={cropName}
-                    onChange={(event) => setCropName(event.target.value as CropName)}
+                    onValueChange={(val) => setCropName(val as CropName)}
                   >
-                    {CROP_OPTIONS.map((crop) => (
-                      <option key={crop.name} value={crop.name}>
-                        {crop.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    <SelectTrigger id="crop-select" className="h-10 w-full rounded-xl border border-[#b7d8bd] bg-[#f0f8f1] px-3 text-sm text-[#123b2a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16834a]">
+                      <SelectValue placeholder="Select crop" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CROP_OPTIONS.map((crop) => (
+                        <SelectItem key={crop.name} value={crop.name}>
+                          {crop.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
 
                 <label className="space-y-1.5">
                   <span className="text-sm font-medium">Soil pH</span>
@@ -402,26 +485,30 @@ export default function FarmMap() {
                     min="0"
                     max="14"
                     step="0.1"
-                    className="h-10 w-full rounded-lg border bg-background px-3 text-sm"
+                    className="h-10 w-full rounded-xl border border-[#b7d8bd] bg-[#f0f8f1] px-3 text-sm text-[#123b2a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16834a]"
                     value={soilPH}
                     onChange={(event) => setSoilPH(event.target.value)}
                   />
                 </label>
 
-                <label className="space-y-1.5">
-                  <span className="text-sm font-medium">Soil type</span>
-                  <select
-                    className="h-10 w-full rounded-lg border bg-background px-3 text-sm"
+                <div className="space-y-1.5">
+                  <label htmlFor="soil-type-select" className="text-sm font-medium">Soil type</label>
+                  <Select
                     value={soilType}
-                    onChange={(event) => setSoilType(event.target.value)}
+                    onValueChange={(val) => setSoilType(val)}
                   >
-                    <option>Red Sandy Soil</option>
-                    <option>Sandy Loam</option>
-                    <option>Black Soil</option>
-                    <option>Alluvial Soil</option>
-                    <option>Clay Soil</option>
-                  </select>
-                </label>
+                    <SelectTrigger id="soil-type-select" className="h-10 w-full rounded-xl border border-[#b7d8bd] bg-[#f0f8f1] px-3 text-sm text-[#123b2a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16834a]">
+                      <SelectValue placeholder="Select soil type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Red Sandy Soil">Red Sandy Soil</SelectItem>
+                      <SelectItem value="Sandy Loam">Sandy Loam</SelectItem>
+                      <SelectItem value="Black Soil">Black Soil</SelectItem>
+                      <SelectItem value="Alluvial Soil">Alluvial Soil</SelectItem>
+                      <SelectItem value="Clay Soil">Clay Soil</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
 
                 <div className="flex items-center gap-2 text-sm md:col-span-2">
                   <span
@@ -524,10 +611,14 @@ export default function FarmMap() {
           })}
 
           <MapClickCapture
-            enabled={manage && points.length < 4 && !savePlot.isPending}
-            onPoint={(point) =>
-              setPoints((previous) => (previous.length < 4 ? [...previous, point] : previous))
-            }
+            enabled={manage && (targetPlot ? !saveBoundary.isPending : points.length < 4 && !savePlot.isPending)}
+            onPoint={(point) => {
+              if (targetPlot) {
+                setPoints(createSquareFromCenter(point, Number(targetPlot.area_acres) || 1));
+              } else {
+                setPoints((previous) => (previous.length < 4 ? [...previous, point] : previous));
+              }
+            }}
           />
 
           {points.length >= 2 && (

@@ -1,6 +1,7 @@
 
 import AIChatAssistant from "./AIChatAssistant";
 import { useState, type ReactNode } from "react";
+import { ChatbotWidget } from "@/components/ChatbotWidget";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -25,6 +26,7 @@ import {
 } from "lucide-react";
 
 import { signOut as clearSession } from "@/lib/auth";
+import { useLocation } from "@tanstack/react-router";
 import { useFarm } from "@/lib/farm-context";
 import { roleLabel } from "@/lib/auth";
 import { listRows } from "@/services/crud";
@@ -40,12 +42,14 @@ const nav = [
   { to: "/irrigation", label: "Irrigation", icon: Droplets },
   { to: "/equipment", label: "Equipment", icon: Wrench },
   { to: "/resources", label: "Resources & Tasks", icon: Users },
-  { to: "/notifications", label: "Notifications", icon: Bell },
+  { to: "/assistant", label: "AI Assistant", icon: Bot },
   { to: "/analytics", label: "Analytics & Reports", icon: BarChart3 },
-  { to: "/profile", label: "Profile", icon: UserCog },
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
+  // Import the floating chatbot widget
+  // (lazy import to avoid circular dependency issues)
+
   const { session, farms, farmId, setFarmId } = useFarm();
 
   const [open, setOpen] = useState(false);

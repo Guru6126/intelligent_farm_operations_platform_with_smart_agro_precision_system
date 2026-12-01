@@ -2,11 +2,23 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
-import { Leaf, UserCheck } from "lucide-react";
+import { Leaf, UserCheck, Calendar as CalendarIcon } from "lucide-react";
+import { format, parse, isValid } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
+import { validateValues } from "@/lib/validation";
 import { signIn, signUp } from "@/lib/auth";
 import hero from "@/assets/hero-farm.jpg";
 
@@ -40,7 +52,21 @@ function AuthPage() {
 
   const [mode, setMode] = useState<Mode>(inviteToken ? "signup" : "signin");
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState({ email: "", password: "", fullName: "", role: "farmer" });
+  const [form, setForm] = useState({
+    email: "",
+    password: "",
+    firstName: "",
+    lastName: "",
+    fullName: "",
+    phoneNumber: "",
+    gender: "",
+    dateOfBirth: "",
+    address: "",
+    city: "",
+    state: "",
+    pincode: "",
+    role: "farmer",
+  });
   const [invitePreview, setInvitePreview] = useState<InvitePreview | null>(null);
   const [inviteError, setInviteError] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -54,8 +80,16 @@ function AuthPage() {
     }
   }, [inviteToken]);
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+
+
+const submit = async (e: React.FormEvent) => {
+  e.preventDefault();
+  // Basic validation for email and password
+  const err = validateValues({ email: form.email, password: form.password });
+  if (err) {
+    toast.error(err);
+    return;
+  }
     setBusy(true);
     try {
       if (mode === "signin") {
@@ -64,10 +98,24 @@ function AuthPage() {
         navigate({ to });
       } else if (mode === "signup") {
         if (form.password.length < 8) throw new Error("Password must be at least 8 characters.");
+        if (form.phoneNumber) {
+          const phoneErr = validateValues({ phone: form.phoneNumber });
+          if (phoneErr) throw new Error(phoneErr);
+        }
         await signUp({
           email: form.email,
           password: form.password,
-          fullName: form.fullName,
+          firstName: form.firstName,
+          lastName: form.lastName,
+          fullName: form.fullName || `${form.firstName} ${form.lastName}`.trim(),
+          phoneNumber: form.phoneNumber,
+          phone: form.phoneNumber,
+          gender: form.gender,
+          dateOfBirth: form.dateOfBirth || undefined,
+          address: form.address,
+          city: form.city,
+          state: form.state,
+          pincode: form.pincode,
           role: inviteToken ? "field_worker" : "farmer",
           inviteToken: inviteToken || undefined,
         });
@@ -89,6 +137,11 @@ function AuthPage() {
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm({ ...form, [k]: e.target.value });
+
+  const parsedDob = form.dateOfBirth
+    ? parse(form.dateOfBirth.slice(0, 10), "yyyy-MM-dd", new Date())
+    : undefined;
+  const selectedDob = parsedDob && isValid(parsedDob) ? parsedDob : undefined;
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
@@ -123,7 +176,7 @@ function AuthPage() {
                 ? "We'll issue a one-time reset code."
                 : inviteToken && invitePreview
                 ? `You've been invited to join ${invitePreview.farmName}.`
-                : "Manage your farm operations."}
+                : ""}
             </p>
           </div>
 
@@ -142,15 +195,23 @@ function AuthPage() {
 
           {mode === "signup" && (
             <>
-              <div className="grid gap-1.5">
-                <Label htmlFor="fn">Full name</Label>
-                <Input id="fn" required value={form.fullName} onChange={set("fullName")} />
-              </div>
-              {!inviteToken && (
-                <div className="rounded-lg bg-muted/40 p-2.5 text-xs text-muted-foreground border">
-                  Role: <strong>Farmer</strong> (Full farm owner & management access). Field workers must be invited by a farmer.
+              <div className="grid grid-cols-2 gap-2">
+                <div className="grid gap-1.5">
+                  <Label htmlFor="firstName">First name</Label>
+                  <Input id="firstName" required value={form.firstName} onChange={set("firstName")} />
                 </div>
-              )}
+                <div className="grid gap-1.5">
+                  <Label htmlFor="lastName">Last name</Label>
+                  <Input id="lastName" required value={form.lastName} onChange={set("lastName")} />
+                </div>
+              </div>
+
+              <div className="grid gap-1.5">
+                <Label htmlFor="phoneNumber">Phone number</Label>
+                <Input id="phoneNumber" placeholder="10-digit number" value={form.phoneNumber} onChange={set("phoneNumber")} />
+              </div>
+
+              {/* Gender, DOB, Address, City, State, Pincode are collected on the Profile page */}
             </>
           )}
 
