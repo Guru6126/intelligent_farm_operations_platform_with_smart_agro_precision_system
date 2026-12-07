@@ -86,6 +86,7 @@ export interface ResourceConfig<T> {
   orderBy?: string;
   farmScoped?: boolean;
   writeAccess?: "manage" | "all";
+  allowCreate?: boolean;
   allowEdit?: boolean;
   allowDelete?: boolean;
   validate?: (
@@ -162,6 +163,10 @@ export function ResourceTable<T extends Row>({
 
   const manager = canManage(session.roles);
   const canWrite = manager || config.writeAccess === "all";
+  const canCreate = canWrite && (config.allowCreate ?? true);
+  const canEdit = canWrite && manager && (config.allowEdit ?? true);
+  const canDelete = canWrite && manager && (config.allowDelete ?? true);
+  const showActionColumn = canEdit || canDelete;
 
   const save = useMutation({
     mutationFn: async (values: Record<string, unknown>) => {
@@ -218,7 +223,7 @@ export function ResourceTable<T extends Row>({
             <Download /> CSV
           </Button>
 
-          {canWrite && (
+          {canCreate && (
             <Button
               size="sm"
               onClick={openNew}
@@ -242,7 +247,7 @@ export function ResourceTable<T extends Row>({
                 </th>
               ))}
 
-              {canWrite && <th className="px-5 py-3" />}
+              {showActionColumn && <th className="px-5 py-3" />}
             </tr>
           </thead>
 
@@ -292,9 +297,9 @@ export function ResourceTable<T extends Row>({
                   </td>
                 ))}
 
-                {canWrite && (
+                {showActionColumn && (
                   <td className="whitespace-nowrap px-5 py-3 text-right">
-                    {(config.allowEdit ?? true) && manager && (
+                    {canEdit && (
                       <button
                         aria-label="Edit"
                         className="rounded-md p-2 text-muted-foreground transition hover:bg-secondary hover:text-primary"
@@ -304,7 +309,7 @@ export function ResourceTable<T extends Row>({
                       </button>
                     )}
 
-                    {(config.allowDelete ?? true) && manager && (
+                    {canDelete && (
                       <button
                         aria-label="Delete"
                         className="rounded-md p-2 text-muted-foreground transition hover:bg-destructive-soft hover:text-destructive"
