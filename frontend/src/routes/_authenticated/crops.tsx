@@ -35,7 +35,8 @@ export const cropCfg: ResourceConfig<Crop> = {
     { key: "season", label: "Season", default: "Rabi 2026" },
     { key: "stage", label: "Stage", type: "select", options: STAGES, required: true, default: "planned" },
     { key: "sowing_date", label: "Sowing date", type: "date" },
-    { key: "expected_harvest", label: "Expected harvest", type: "date", minDate: "today" },
+    // Past dates are allowed because this form also records crops that were already planted or harvested.
+    { key: "expected_harvest", label: "Expected harvest", type: "date" },
   ],
   columns: [
     { key: "crop_name", label: "Crop", render: (r) => <span className="font-medium">{r.crop_name} <span className="text-muted-foreground">{r.variety}</span></span> },

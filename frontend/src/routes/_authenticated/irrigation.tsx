@@ -20,18 +20,22 @@ const tone = (s: string) => ((s === "active" ? "water" : s === "completed" ? "go
 const cfg: ResourceConfig<Irrigation> = {
   table: "irrigation_schedules", title: "Schedules", singular: "Schedule", orderBy: "scheduled_at",
   validate: (values) => {
-    if (values.scheduled_at) {
+    // Past dates are valid for irrigation that has already started, finished, or been skipped.
+    // Only an upcoming schedule must have a start time that is not in the past.
+    const status = String(values.status ?? "upcoming");
+    if (values.scheduled_at && status === "upcoming") {
       const scheduledTime = new Date(String(values.scheduled_at)).getTime();
       // Allow 5 minutes buffer for immediate scheduling
       if (scheduledTime < Date.now() - 5 * 60 * 1000) {
-        return "Irrigation schedule start time cannot be in the past.";
+        return "An upcoming irrigation schedule cannot have a start time in the past. Set its status to Completed, Active, or Skipped if it has already occurred.";
       }
     }
     return null;
   },
   fields: [
     { key: "plot_id", label: "Plot", type: "ref", ref: { table: "plots", label: "name" } },
-    { key: "scheduled_at", label: "Start", type: "datetime", required: true, minDate: "today" },
+    // Do not set minDate here: completed/active/skipped records may need a past date.
+    { key: "scheduled_at", label: "Start", type: "datetime", required: true },
     { key: "duration_min", label: "Duration (min)", type: "number", required: true, default: 60 },
     { key: "water_litres", label: "Planned water (L)", type: "number" },
     { key: "method", label: "Method", type: "select", options: ["drip", "sprinkler", "flood", "furrow"], default: "drip" },

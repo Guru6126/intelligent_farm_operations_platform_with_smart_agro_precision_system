@@ -1,0 +1,10 @@
+package com.agroprecision.config;
+
+import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.annotation.EnableScheduling;
+
+/** Enables Spring's scheduled tasks without changing the main application class. */
+@Configuration
+@EnableScheduling
+public class WeatherSchedulingConfig {
+}

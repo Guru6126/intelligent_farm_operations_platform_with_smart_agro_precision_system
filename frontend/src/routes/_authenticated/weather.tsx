@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_authenticated/weather")({
 
 type R = Record<string, unknown> & { id: string };
 const cfg: ResourceConfig<R> = {
-  table: "weather_records", title: "Recorded observations", singular: "Observation", orderBy: "recorded_on", writeAccess: "manage",
+  table: "weather_records", title: "Historical Weather Records", singular: "Observation", orderBy: "recorded_on", writeAccess: "manage",
   validate: (values) => {
     if (values.recorded_on) {
       const d = new Date(String(values.recorded_on));
