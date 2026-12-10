@@ -42,7 +42,6 @@ const nav = [
   { to: "/irrigation", label: "Irrigation", icon: Droplets },
   { to: "/equipment", label: "Equipment", icon: Wrench },
   { to: "/resources", label: "Resources & Tasks", icon: Users },
-  { to: "/assistant", label: "AI Assistant", icon: Bot },
   { to: "/analytics", label: "Analytics & Reports", icon: BarChart3 },
 ] as const;
 
