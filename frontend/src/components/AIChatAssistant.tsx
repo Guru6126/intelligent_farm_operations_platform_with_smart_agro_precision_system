@@ -15,6 +15,13 @@ import {
   Mic,
   MicOff,
 } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type Message = {
   role: "user" | "assistant";
@@ -312,19 +319,22 @@ export default function AIChatAssistant() {
           <div className="flex items-center gap-1.5">
             <Globe2 size={15} className="text-muted-foreground" />
 
-            <select
+            <Select
               value={language}
-              onChange={(event) => {
-                setLanguage(event.target.value);
+              onValueChange={(value) => {
+                setLanguage(value);
                 setMicError("");
               }}
-              className="rounded-lg border bg-background px-2 py-1.5 text-xs outline-none"
-              aria-label="Select language"
             >
-              <option value="en">English</option>
-              <option value="te">తెలుగు</option>
-              <option value="hi">हिन्दी</option>
-            </select>
+              <SelectTrigger className="h-8 w-[105px] text-xs" aria-label="Select language">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="en">English</SelectItem>
+                <SelectItem value="te">తెలుగు</SelectItem>
+                <SelectItem value="hi">हिन्दी</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
 

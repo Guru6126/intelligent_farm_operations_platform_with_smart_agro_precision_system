@@ -1,9 +1,11 @@
+import { useEffect, useRef } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CloudSun, Sun, Cloud, CloudRain, Wind } from "lucide-react";
 import { PageHeader } from "@/components/AppShell";
 import { ResourceTable, type ResourceConfig } from "@/components/ResourceTable";
 import { useFarm } from "@/lib/farm-context";
+import { insertRow, listRows } from "@/services/crud";
 
 export const Route = createFileRoute("/_authenticated/weather")({
   head: () => ({ meta: [{ title: "Weather — AgroPrecision" }, { name: "description", content: "Live forecasts and recorded farm weather." }] }),
@@ -12,7 +14,7 @@ export const Route = createFileRoute("/_authenticated/weather")({
 
 type R = Record<string, unknown> & { id: string };
 const cfg: ResourceConfig<R> = {
-  table: "weather_records", title: "Recorded Observations", singular: "Observation", orderBy: "created_at", writeAccess: "manage",
+  table: "weather_records", title: "Recorded Observations", singular: "Observation", orderBy: "recorded_on", writeAccess: "manage",
   allowCreate: false, allowEdit: false, allowDelete: false,
   fields: [
     { key: "recorded_on", label: "Date", type: "date", required: true },
@@ -23,7 +25,7 @@ const cfg: ResourceConfig<R> = {
     { key: "condition", label: "Condition", type: "select", options: ["sunny", "cloudy", "rain", "storm", "windy"] },
   ],
   columns: [
-    { key: "recorded_on", label: "Date" }, { key: "created_at", label: "Recorded At" }, { key: "condition", label: "Condition" }, { key: "temperature_c", label: "°C" },
+    { key: "recorded_on", label: "Date" }, { key: "condition", label: "Condition" }, { key: "temperature_c", label: "°C" },
     { key: "humidity_pct", label: "Hum %" }, { key: "rainfall_mm", label: "Rain mm" }, { key: "wind_kmh", label: "Wind" },
   ],
 };
@@ -41,6 +43,64 @@ function WeatherFx({ k }: { k: string }) {
 function WeatherPage() {
   const { farms, currentFarm } = useFarm();
   const farm = currentFarm ?? farms.find((f) => f.latitude && f.longitude) ?? null;
+  const hasCoords = Boolean(farm?.latitude && farm?.longitude);
+  const qc = useQueryClient();
+  const syncedFarmsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (!farm?.id || !hasCoords || syncedFarmsRef.current.has(farm.id)) return;
+    syncedFarmsRef.current.add(farm.id);
+
+    (async () => {
+      try {
+        const u = `https://api.open-meteo.com/v1/forecast?latitude=${farm.latitude}&longitude=${farm.longitude}&daily=temperature_2m_max,relative_humidity_2m_mean,precipitation_sum,weather_code,wind_speed_10m_max&past_days=50&forecast_days=1&timezone=auto`;
+        const res = await fetch(u);
+        if (!res.ok) return;
+        const hist = (await res.json()) as {
+          daily?: {
+            time: string[];
+            temperature_2m_max: number[];
+            relative_humidity_2m_mean?: number[];
+            precipitation_sum: number[];
+            weather_code: number[];
+            wind_speed_10m_max: number[];
+          };
+        };
+        if (!hist.daily?.time?.length) return;
+
+        const existing = await listRows<{ recorded_on?: string }>("weather_records", {
+          farmId: farm.id,
+          orderBy: "recorded_on",
+        });
+        const existingDates = new Set(existing.map((r) => String(r.recorded_on ?? "").slice(0, 10)));
+        const todayStr = new Date().toISOString().slice(0, 10);
+
+        let added = 0;
+        for (let i = 0; i < hist.daily.time.length; i++) {
+          const d = hist.daily.time[i];
+          if (!d || d > todayStr || existingDates.has(d)) continue;
+          const code = hist.daily.weather_code[i] ?? 0;
+          const condition = code >= 95 ? "storm" : code >= 51 ? "rain" : code >= 2 ? "cloudy" : "sunny";
+          await insertRow("weather_records", {
+            farm_id: farm.id,
+            recorded_on: d,
+            temperature_c: Math.round(hist.daily.temperature_2m_max[i] ?? 0),
+            humidity_pct: Math.round(hist.daily.relative_humidity_2m_mean?.[i] ?? 65),
+            rainfall_mm: Math.round((hist.daily.precipitation_sum[i] ?? 0) * 10) / 10,
+            wind_kmh: Math.round(hist.daily.wind_speed_10m_max[i] ?? 0),
+            condition,
+          });
+          added++;
+        }
+        if (added > 0) {
+          qc.invalidateQueries({ queryKey: ["weather_records"] });
+        }
+      } catch {
+        // Ignore background sync errors
+      }
+    })();
+  }, [farm?.id, farm?.latitude, farm?.longitude, hasCoords, qc]);
+
   const { data, isLoading, error } = useQuery({
     queryKey: ["forecast", farm?.id],
     enabled: !!(farm?.latitude && farm?.longitude),

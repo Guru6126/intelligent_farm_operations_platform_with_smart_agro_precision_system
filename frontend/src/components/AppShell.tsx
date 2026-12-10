@@ -31,6 +31,13 @@ import { useFarm } from "@/lib/farm-context";
 import { roleLabel } from "@/lib/auth";
 import { listRows } from "@/services/crud";
 import { cn } from "@/lib/utils";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const nav = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -216,22 +223,22 @@ export function AppShell({ children }: { children: ReactNode }) {
             Farm
           </label>
 
-          <select
-            id="farm-switch"
+          <Select
             value={farmId ?? "all"}
-            onChange={(e) =>
-              setFarmId(e.target.value === "all" ? null : e.target.value)
-            }
-            className="h-9 max-w-[16rem] rounded-lg border bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            onValueChange={(v) => setFarmId(v === "all" ? null : v)}
           >
-            <option value="all">All farms ({farms.length})</option>
-
-            {farms.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.name}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger id="farm-switch" className="h-9 w-auto min-w-[11rem] max-w-[16rem] text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All farms ({farms.length})</SelectItem>
+              {farms.map((f) => (
+                <SelectItem key={f.id} value={f.id}>
+                  {f.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
           <Link
             to="/notifications"
