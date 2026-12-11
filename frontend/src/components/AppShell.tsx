@@ -124,10 +124,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 setShowAssistant(false);
               }}
               className="group flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-sidebar-foreground/80 transition hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-              activeProps={{
-                className:
-                  "bg-sidebar-accent text-sidebar-accent-foreground shadow-[inset_3px_0_0_var(--lime)]",
-              }}
+              activeProps={
+                showAssistant
+                  ? undefined
+                  : {
+                      className:
+                        "bg-sidebar-accent text-sidebar-accent-foreground shadow-[inset_3px_0_0_var(--lime)]",
+                    }
+              }
             >
               <n.icon className="size-4 transition group-hover:text-sidebar-primary" />
 
