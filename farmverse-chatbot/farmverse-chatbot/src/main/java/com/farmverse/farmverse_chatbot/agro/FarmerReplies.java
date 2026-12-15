@@ -141,6 +141,26 @@ public final class FarmerReplies {
     private static final String[] LOW_HEADER = t("Lowest harvest: {n} - {q}", "అత్యల్ప కోత: {n} - {q}",
             "सबसे कम कटाई: {n} - {q}", "Athyalpa harvest: {n} - {q}", "Sabse kam harvest: {n} - {q}");
 
+    private static final String[] FARMS_HEADER = t("Registered farms ({k}):", "నమోదైన పొలాలు ({k}):",
+            "पंजीकृत खेत ({k}):", "Register ayina polalu ({k}):", "Panjikrit khet ({k}):");
+    private static final String[] FARMS_IN_PLACE = t("Farms in {p} ({k}):", "{p} లోని పొలాలు ({k}):",
+            "{p} के खेत ({k}):", "{p} lo polalu ({k}):", "{p} ke khet ({k}):");
+    private static final String[] FARM_COUNT_IN_PLACE = t("{k} farm(s) are registered in {p}.",
+            "{p} లో {k} పొలం(లు) నమోదై ఉన్నాయి.", "{p} में {k} खेत पंजीकृत हैं।",
+            "{p} lo {k} polam(lu) register ayyayi.", "{p} mein {k} khet panjikrit hain.");
+
+    public static String farmsHeader(int k, String lang, boolean roman) {
+        return FARMS_HEADER[v(lang, roman)].replace("{k}", String.valueOf(k));
+    }
+
+    public static String farmsInPlace(String place, int k, String lang, boolean roman) {
+        return FARMS_IN_PLACE[v(lang, roman)].replace("{p}", place).replace("{k}", String.valueOf(k));
+    }
+
+    public static String farmCountInPlace(String place, int k, String lang, boolean roman) {
+        return FARM_COUNT_IN_PLACE[v(lang, roman)].replace("{p}", place).replace("{k}", String.valueOf(k));
+    }
+
     public static String farmCount(FarmerData.Counts c, String lang, boolean roman) {
         return FARM_COUNT[v(lang, roman)].replace("{k}", String.valueOf(c.farms()));
     }

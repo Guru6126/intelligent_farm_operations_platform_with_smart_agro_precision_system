@@ -48,6 +48,10 @@ public final class Translit {
         put(DEVANAGARI, "ल", "l");
         put(DEVANAGARI, "व", "v");
         put(DEVANAGARI, "शषस", "s");
+
+        // anusvara / candrabindu are nasal sounds (Guntur = గుంటూరు = गुंटूर)
+        put(TELUGU, "\u0C01\u0C02", "n");
+        put(DEVANAGARI, "\u0901\u0902", "n");
     }
 
     public static boolean isScript(String word) {

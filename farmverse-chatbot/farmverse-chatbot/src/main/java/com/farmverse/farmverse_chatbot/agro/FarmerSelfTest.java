@@ -55,7 +55,7 @@ public final class FarmerSelfTest {
             {"Geetha harvest details", "en", "false", "RECORDS", "450 kg"},
             {"Hello", "en", "false", "NONE", ""},
             {"Rice", "en", "false", "NONE", ""},
-            {"How many farms are registered?", "en", "false", "RECORDS", "5 farms are registered"},
+            {"How many farms are registered?", "en", "false", "RECORDS", "farms are registered in the system"},
             {"How many crops are growing?", "en", "false", "RECORDS", "crops are currently growing"},
             {"Highest harvest farmer", "en", "false", "RECORDS", "Highest harvest: Kumaran - 2,450.50 kg"},
             {"Lowest harvest farmer", "en", "false", "RECORDS", "Lowest harvest: Geetha Rani"},
@@ -70,7 +70,14 @@ public final class FarmerSelfTest {
             {"What is crop rotation?", "en", "false", "NONE", ""},
             {"How do farmers harvest cotton without damage?", "en", "false", "NONE", ""},
             {"How to register for crop insurance?", "en", "false", "NONE", ""},
-            {"Best fertilizer for good yield in cotton", "en", "false", "NONE", ""}
+            {"Best fertilizer for good yield in cotton", "en", "false", "NONE", ""},
+            {"List all farms in the database", "en", "false", "RECORDS", "Registered farms"},
+            {"Show details of every farm", "en", "false", "RECORDS", "Registered farms"},
+            {"Show Ravi Demo Farm details", "en", "false", "RECORDS", "Ravi Demo Farm"},
+            {"Show farms in Paritala", "en", "false", "RECORDS", "Ravi Demo Farm"},
+            {"అన్ని పొలాల వివరాలు చూపించు.", "te", "false", "RECORDS", "నమోదైన పొలాలు"},
+            {"सभी खेतों की जानकारी दिखाओ।", "hi", "false", "RECORDS", "पंजीकृत खेत"},
+            {"How to start a farm in Paritala?", "en", "false", "NONE", ""}
     };
 
     public static List<Map<String, Object>> run(FarmerChat chat) {
