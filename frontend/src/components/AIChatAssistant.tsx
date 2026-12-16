@@ -15,6 +15,9 @@ import {
   Mic,
   MicOff,
 } from "lucide-react";
+import { useFarm } from "@/lib/farm-context";
+import { useRows } from "@/components/ResourceTable";
+import type { Crop, InventoryItem, Irrigation, Plot } from "@/lib/types";
 import {
   Select,
   SelectContent,
@@ -111,6 +114,11 @@ export default function AIChatAssistant() {
     },
   ]);
 
+  const { session, farms, farmId } = useFarm();
+  const plots = useRows<Plot>("plots").data ?? [];
+  const crops = useRows<Crop>("crops").data ?? [];
+  const inventory = useRows<InventoryItem>("inventory_items").data ?? [];
+  const irrigations = useRows<Irrigation>("irrigation_schedules", "scheduled_at").data ?? [];
   const [question, setQuestion] = useState("");
   const [language, setLanguage] = useState("en");
   const [loading, setLoading] = useState(false);
@@ -131,6 +139,15 @@ export default function AIChatAssistant() {
     setLoading(true);
 
     try {
+      const farmContext = [
+        `User: ${session.fullName || session.email} (${session.roles.join(", ") || "farmer"})`,
+        `Farms (${farms.length}): ${farms.map((f) => `${f.name}${f.location ? ` (${f.location})` : ""}${f.total_area_acres ? ` - ${f.total_area_acres} acres` : ""}`).join("; ") || "None"}`,
+        `Plots (${plots.length}): ${plots.slice(0, 15).map((p) => `${p.name} (${p.area_acres ?? "?"} ac, pH ${p.soil_ph ?? "?"})`).join("; ") || "None"}`,
+        `Crops (${crops.length}): ${crops.slice(0, 15).map((c) => `${c.crop_name}${c.variety ? ` (${c.variety})` : ""} - stage: ${c.stage}, season: ${c.season ?? "?"}`).join("; ") || "None"}`,
+        `Low-stock inventory: ${inventory.filter((i) => Number(i.quantity) <= Number(i.reorder_level)).map((i) => `${i.name} (${i.quantity} ${i.unit})`).join(", ") || "None"}`,
+        `Upcoming irrigations: ${irrigations.filter((i) => i.status === "upcoming" || i.status === "active").slice(0, 5).map((i) => `${i.method} ${i.water_litres ?? "?"}L on ${i.scheduled_at.slice(0, 10)}`).join("; ") || "None"}`,
+      ].join("\n");
+
       const response = await fetch(
         "http://localhost:8082/api/chatbot/ask",
         {
@@ -141,6 +158,11 @@ export default function AIChatAssistant() {
           body: JSON.stringify({
             question: trimmed,
             language,
+            userName: session.fullName,
+            userEmail: session.email,
+            userId: session.userId,
+            farmId: farmId ?? undefined,
+            farmContext,
           }),
         }
       );
@@ -238,7 +260,7 @@ export default function AIChatAssistant() {
   };
 
   return (
-    <div className="min-h-full space-y-4 bg-background p-3 md:p-5">
+    <div className="min-h-full space-y-4 bg-background px-3 pb-3 pt-0 md:px-5 md:pb-5 md:pt-0">
 
       {/* Page Heading */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -248,24 +270,24 @@ export default function AIChatAssistant() {
               <Bot size={22} />
             </div>
 
-            <h1 className="text-xl font-bold text-foreground">
+            <h1 className="text-2xl font-bold text-foreground">
               AI Assistant
             </h1>
           </div>
 
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             Your intelligent farming companion powered by FarmVerse Nexus
           </p>
         </div>
 
-        <div className="flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-xs">
-          <span className="h-2 w-2 rounded-full bg-green-500" />
+        <div className="flex items-center gap-2 rounded-full border bg-card px-3.5 py-2 text-sm">
+          <span className="h-2.5 w-2.5 rounded-full bg-green-500" />
           FarmVerse Assistant
         </div>
       </div>
 
-      {/* Small Topic Cards */}
-      <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-3">
+      {/* Topic Cards */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {topics.map((topic) => {
           const Icon = topic.icon;
 
@@ -275,19 +297,19 @@ export default function AIChatAssistant() {
               type="button"
               onClick={() => askQuestion(topic.question)}
               disabled={loading}
-              className="rounded-lg border bg-card p-2 text-left transition-all hover:border-green-400 hover:shadow-sm disabled:opacity-50"
+              className="rounded-xl border bg-card p-3.5 text-left transition-all hover:border-green-400 hover:shadow-sm disabled:opacity-50"
             >
               <div
-                className={`mb-1 flex h-6 w-6 items-center justify-center rounded-md ${topic.color}`}
+                className={`mb-2 flex h-9 w-9 items-center justify-center rounded-lg ${topic.color}`}
               >
-                <Icon size={14} />
+                <Icon size={18} />
               </div>
 
-              <h3 className="text-xs font-semibold text-foreground">
+              <h3 className="text-sm font-semibold text-foreground">
                 {topic.title}
               </h3>
 
-              <p className="mt-0.5 text-[10px] text-muted-foreground">
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 {topic.subtitle}
               </p>
             </button>
@@ -296,17 +318,17 @@ export default function AIChatAssistant() {
       </div>
 
       {/* Chat Section */}
-      <div className="flex min-h-[420px] flex-col overflow-hidden rounded-xl border bg-card shadow-sm">
+      <div className="flex min-h-[480px] flex-col overflow-hidden rounded-xl border bg-card shadow-sm">
 
         {/* Chat Header */}
-        <div className="flex items-center justify-between border-b p-3">
-          <div className="flex items-center gap-2">
-            <div className="rounded-full bg-green-100 p-2 text-green-700">
-              <Bot size={19} />
+        <div className="flex items-center justify-between border-b p-4">
+          <div className="flex items-center gap-2.5">
+            <div className="rounded-full bg-green-100 p-2.5 text-green-700">
+              <Bot size={20} />
             </div>
 
             <div>
-              <h2 className="text-sm font-semibold text-foreground">
+              <h2 className="text-base font-semibold text-foreground">
                 FarmVerse AI Chat
               </h2>
 
@@ -339,24 +361,24 @@ export default function AIChatAssistant() {
         </div>
 
         {/* Messages */}
-        <div className="flex-1 space-y-3 overflow-y-auto bg-muted/20 p-3">
+        <div className="flex-1 space-y-4 overflow-y-auto bg-muted/20 p-4">
           {messages.map((message, index) => (
             <div
               key={index}
-              className={`flex items-start gap-2 ${
+              className={`flex items-start gap-2.5 ${
                 message.role === "user"
                   ? "justify-end"
                   : "justify-start"
               }`}
             >
               {message.role === "assistant" && (
-                <div className="rounded-full bg-green-100 p-1.5 text-green-700">
-                  <Bot size={15} />
+                <div className="rounded-full bg-green-100 p-2 text-green-700">
+                  <Bot size={18} />
                 </div>
               )}
 
               <div
-                className={`max-w-[85%] whitespace-pre-wrap rounded-xl px-3 py-2 text-xs leading-5 ${
+                className={`max-w-[85%] whitespace-pre-wrap rounded-xl px-4 py-3 text-sm leading-6 ${
                   message.role === "user"
                     ? "rounded-br-sm bg-green-700 text-white"
                     : "rounded-bl-sm border bg-card text-foreground"
@@ -366,16 +388,16 @@ export default function AIChatAssistant() {
               </div>
 
               {message.role === "user" && (
-                <div className="rounded-full bg-muted p-1.5 text-muted-foreground">
-                  <User size={15} />
+                <div className="rounded-full bg-muted p-2 text-muted-foreground">
+                  <User size={18} />
                 </div>
               )}
             </div>
           ))}
 
           {loading && (
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <LoaderCircle size={16} className="animate-spin" />
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <LoaderCircle size={18} className="animate-spin" />
               FarmVerse AI is preparing your answer...
             </div>
           )}
@@ -384,15 +406,15 @@ export default function AIChatAssistant() {
         {/* Input, Mic and Send */}
         <form
           onSubmit={handleSubmit}
-          className="border-t p-2.5"
+          className="border-t p-3.5"
         >
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <input
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
               placeholder="Ask anything about farming..."
               maxLength={500}
-              className="min-w-0 flex-1 rounded-lg border bg-background px-3 py-2.5 text-xs outline-none focus:border-green-500"
+              className="min-w-0 flex-1 rounded-lg border bg-background px-4 py-3 text-sm outline-none focus:border-green-500"
             />
 
             <button
@@ -401,37 +423,37 @@ export default function AIChatAssistant() {
               disabled={loading || listening}
               title="Speak your question"
               aria-label="Speak your question"
-              className={`flex items-center justify-center rounded-lg p-2.5 transition ${
+              className={`flex items-center justify-center rounded-lg p-3 transition ${
                 listening
                   ? "bg-red-100 text-red-700"
                   : "border bg-background text-green-700 hover:bg-green-50"
               } disabled:cursor-not-allowed disabled:opacity-50`}
             >
               {listening ? (
-                <MicOff size={18} />
+                <MicOff size={20} />
               ) : (
-                <Mic size={18} />
+                <Mic size={20} />
               )}
             </button>
 
             <button
               type="submit"
               disabled={!question.trim() || loading}
-              className="flex items-center gap-1.5 rounded-lg bg-green-700 px-3 py-2.5 text-xs font-medium text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex items-center gap-2 rounded-lg bg-green-700 px-4 py-3 text-sm font-medium text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Send size={15} />
+              <Send size={16} />
               <span>Send</span>
             </button>
           </div>
 
           {listening && (
-            <p className="mt-1.5 text-[11px] text-red-600">
+            <p className="mt-2 text-xs text-red-600">
               Listening... Speak now.
             </p>
           )}
 
           {micError && (
-            <p className="mt-1.5 text-[11px] text-red-600">
+            <p className="mt-2 text-xs text-red-600">
               {micError}
             </p>
           )}
@@ -439,8 +461,8 @@ export default function AIChatAssistant() {
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-center gap-2 text-[11px] text-muted-foreground">
-        <Leaf size={13} className="text-green-600" />
+      <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
+        <Leaf size={14} className="text-green-600" />
         Smart Farming • Better Tomorrow
       </div>
     </div>

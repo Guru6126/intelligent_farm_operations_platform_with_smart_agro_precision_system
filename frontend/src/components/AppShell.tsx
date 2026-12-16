@@ -128,9 +128,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                 showAssistant
                   ? undefined
                   : {
-                      className:
-                        "bg-sidebar-accent text-sidebar-accent-foreground shadow-[inset_3px_0_0_var(--lime)]",
-                    }
+                    className:
+                      "bg-sidebar-accent text-sidebar-accent-foreground shadow-[inset_3px_0_0_var(--lime)]",
+                  }
               }
             >
               <n.icon className="size-4 transition group-hover:text-sidebar-primary" />
@@ -171,9 +171,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 setShowAssistant(false);
               }}
               className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-sidebar-foreground/80 transition hover:bg-sidebar-accent"
-              activeProps={{
-                className: "bg-sidebar-accent text-sidebar-accent-foreground",
-              }}
+              activeProps={
+                showAssistant
+                  ? undefined
+                  : {
+                    className:
+                      "bg-sidebar-accent text-sidebar-accent-foreground shadow-[inset_3px_0_0_var(--lime)]",
+                  }
+              }
             >
               <Shield className="size-4" />
               User Management
@@ -255,6 +260,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             {unread.length > 0 && (
               <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-primary ring-2 ring-background" />
             )}
+          </Link>
+
+          <Link
+            to="/profile"
+            onClick={() => setShowAssistant(false)}
+            className="rounded-lg p-2 transition hover:bg-secondary"
+            aria-label="Profile"
+          >
+            <UserCog className="size-5" />
           </Link>
         </header>
 

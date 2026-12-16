@@ -54,13 +54,24 @@ public class ChatbotAskController {
 
         boolean roman = LanguageSupport.isRoman(question);
 
+        String userName = request.get("userName");
+        String userEmail = request.get("userEmail");
+        String userRef = (userName != null && !userName.isBlank()) ? userName.trim() : userEmail;
+        String recordsQuestion = (userRef != null && !userRef.isBlank() && !question.contains("@"))
+                ? question + " for " + userRef.trim()
+                : question;
+
+        String farmContext = request.get("farmContext");
+        boolean hasFarmContext = farmContext != null && !farmContext.isBlank();
+
         Optional<com.farmverse.farmverse_chatbot.agro.FarmerChat.Result> records =
-                farmerRecords.answer(question, lang, roman);
-        if (records.isPresent()) {
+                farmerRecords.answer(recordsQuestion, lang, roman);
+        if (records.isPresent()
+                && (!hasFarmContext || !records.get().answer().contains("not reachable"))) {
             return reply(question, records.get().answer(), RECORDS_SOURCE, lang, null);
         }
 
-        return "en".equals(lang) ? askEnglish(question) : askOtherLanguage(question, lang, roman);
+        return "en".equals(lang) ? askEnglish(question, farmContext) : askOtherLanguage(question, lang, roman, farmContext);
     }
 
     @GetMapping("/selftest")
@@ -88,7 +99,7 @@ public class ChatbotAskController {
         return report;
     }
 
-    private Map<String, String> askEnglish(String question) {
+    private Map<String, String> askEnglish(String question, String farmContext) {
 
         Optional<AgricultureDataService.Match> match =
                 agricultureDataService.findAnswer(question);
@@ -119,11 +130,17 @@ public class ChatbotAskController {
                    and product label instructions.
                 6. Keep the answer concise and practical.
                 %s
+                %s
                 Farmer's question:
                 %s
 
                 Answer:
-                """.formatted(TranslationService.contextBlock(TranslationService.formatContext(related)), question);
+                """.formatted(
+                        (farmContext != null && !farmContext.isBlank())
+                                ? "User's live farm data:\n" + farmContext + "\n"
+                                : "",
+                        TranslationService.contextBlock(TranslationService.formatContext(related)),
+                        question);
 
         try {
             String aiAnswer = cleanAnswer(ollamaService.askMultilingual(prompt));
@@ -137,7 +154,7 @@ public class ChatbotAskController {
         return unavailable(question, "en");
     }
 
-    private Map<String, String> askOtherLanguage(String question, String lang, boolean roman) {
+    private Map<String, String> askOtherLanguage(String question, String lang, boolean roman, String farmContext) {
 
         String missingModelNote = ollamaService.isMultilingualModelInstalled() ? null
                 : "Telugu/Hindi model is not installed, so this answer may be wrong. Run: ollama pull "
