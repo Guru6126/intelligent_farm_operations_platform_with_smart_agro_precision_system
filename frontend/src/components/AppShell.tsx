@@ -113,9 +113,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="font-display text-base font-bold">
               AgroPrecision
             </div>
-            <div className="font-tech text-[10px] uppercase tracking-widest text-sidebar-foreground/60">
-              Farm OS
-            </div>
           </div>
 
           <button
