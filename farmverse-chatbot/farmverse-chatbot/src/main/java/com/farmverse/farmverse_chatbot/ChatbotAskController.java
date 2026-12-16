@@ -40,39 +40,57 @@ public class ChatbotAskController {
     }
 
     @PostMapping("/ask")
-    public Map<String, String> ask(@RequestBody Map<String, String> request) {
+public Map<String, String> ask(@RequestBody Map<String, String> request) {
 
-        String question = request.get("question");
+    String question = request.get("question");
 
-        if (question == null || question.isBlank()) {
-            return reply("", "Please enter an agriculture question.",
-                    "FarmVerse Nexus Chatbot", "en", null);
-        }
-
-        question = question.trim();
-        String lang = LanguageSupport.detect(question, request.get("language"));
-
-        boolean roman = LanguageSupport.isRoman(question);
-
-        String userName = request.get("userName");
-        String userEmail = request.get("userEmail");
-        String userRef = (userName != null && !userName.isBlank()) ? userName.trim() : userEmail;
-        String recordsQuestion = (userRef != null && !userRef.isBlank() && !question.contains("@"))
-                ? question + " for " + userRef.trim()
-                : question;
-
-        String farmContext = request.get("farmContext");
-        boolean hasFarmContext = farmContext != null && !farmContext.isBlank();
-
-        Optional<com.farmverse.farmverse_chatbot.agro.FarmerChat.Result> records =
-                farmerRecords.answer(recordsQuestion, lang, roman);
-        if (records.isPresent()
-                && (!hasFarmContext || !records.get().answer().contains("not reachable"))) {
-            return reply(question, records.get().answer(), RECORDS_SOURCE, lang, null);
-        }
-
-        return "en".equals(lang) ? askEnglish(question, farmContext) : askOtherLanguage(question, lang, roman, farmContext);
+    if (question == null || question.isBlank()) {
+        return reply("", "Please enter an agriculture question.",
+                "FarmVerse Nexus Chatbot", "en", null);
     }
+
+    question = question.trim();
+    String lang = LanguageSupport.detect(question, request.get("language"));
+
+    boolean roman = LanguageSupport.isRoman(question);
+
+    String userName = request.get("userName");
+    String userEmail = request.get("userEmail");
+    String userRef = (userName != null && !userName.isBlank()) ? userName.trim() : userEmail;
+    String recordsQuestion = (userRef != null && !userRef.isBlank() && !question.contains("@"))
+            ? question + " for " + userRef.trim()
+            : question;
+
+    String farmContext = request.get("farmContext");
+    boolean hasFarmContext = farmContext != null && !farmContext.isBlank();
+
+    boolean wantsRecords = !"en".equals(lang)
+            || question.contains("@")
+            || question.matches("(?i).*\\b(show|list|view|display)\\s+(me\\s+)?(all\\s+)?(my\\s+)?(farms?|crops?|harvests?|records?)\\b.*")
+            || question.matches("(?i).*\\b(what|which)\\s+(is|are)\\s+my\\s+(farms?|crops?|harvests?)\\b.*")
+            || question.matches("(?i).*\\bhow many (farms?|crops?|harvests?) (do i have|are there)\\b.*");
+
+    Optional<com.farmverse.farmverse_chatbot.agro.FarmerChat.Result> records =
+            wantsRecords ? farmerRecords.answer(recordsQuestion, lang, roman) : Optional.empty();
+
+    if (records.isPresent()
+            && (!hasFarmContext || !records.get().answer().contains("not reachable"))) {
+        return reply(question, records.get().answer(), RECORDS_SOURCE, lang, null);
+    }
+
+    // For "my ..." questions, give the model your farm details
+    if ("en".equals(lang) && !hasFarmContext && userRef != null && !userRef.isBlank()
+            && question.matches("(?i).*\\bmy\\b.*")) {
+        farmContext = farmerRecords.answer("Show my farms for " + userRef, "en", false)
+                .filter(r -> "RECORDS".equals(r.outcome()))
+                .map(r -> r.answer())
+                .orElse(farmContext);
+    }
+
+    return "en".equals(lang)
+            ? askEnglish(question, farmContext)
+            : askOtherLanguage(question, lang, roman, farmContext);
+}
 
     @GetMapping("/selftest")
     public List<Map<String, Object>> selftest() {
@@ -101,8 +119,11 @@ public class ChatbotAskController {
 
     private Map<String, String> askEnglish(String question, String farmContext) {
 
-        Optional<AgricultureDataService.Match> match =
-                agricultureDataService.findAnswer(question);
+        boolean needsAdvice = question.matches("(?i).*\\b(my|best|suitable|recommend|should|improve)\\b.*");
+
+        Optional<AgricultureDataService.Match> match = needsAdvice
+        ? Optional.empty()
+        : agricultureDataService.findAnswer(question);
 
         if (match.isPresent()) {
             return reply(question, cleanAnswer(match.get().answer()),
