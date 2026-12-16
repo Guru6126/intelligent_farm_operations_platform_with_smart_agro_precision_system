@@ -54,7 +54,7 @@ function Landing() {
           </p>
           <div className="animate-rise mt-8 flex flex-wrap gap-3" style={{ animationDelay: "240ms" }}>
             <Button asChild size="lg" variant="lime"><Link to="/auth">Get started</Link></Button>
-            <Button asChild size="lg" variant="outline"><Link to="/auth">Create account</Link></Button>
+            <Button asChild size="lg" variant="outline"><Link to="/auth" search={{ mode: "signup" }}>Create account</Link></Button>
           </div>
         </div>
       </section>

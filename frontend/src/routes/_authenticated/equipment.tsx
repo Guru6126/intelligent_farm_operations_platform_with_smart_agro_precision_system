@@ -158,9 +158,8 @@ function EquipmentPage() {
         })}
       </div>
       <Tabs defaultValue="eq">
-        <TabsList><TabsTrigger value="eq">Machinery</TabsTrigger><TabsTrigger value="book">Bookings</TabsTrigger><TabsTrigger value="m">Maintenance</TabsTrigger></TabsList>
+        <TabsList><TabsTrigger value="eq">Machinery</TabsTrigger><TabsTrigger value="m">Maintenance</TabsTrigger></TabsList>
         <TabsContent value="eq"><ResourceTable config={eqCfg} /></TabsContent>
-        <TabsContent value="book"><ResourceTable config={bookCfg} /></TabsContent>
         <TabsContent value="m"><ResourceTable config={mCfg} /></TabsContent>
       </Tabs>
     </div>

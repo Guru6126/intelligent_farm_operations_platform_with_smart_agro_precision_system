@@ -26,6 +26,7 @@ export const Route = createFileRoute("/auth")({
   validateSearch: z.object({
     redirect: z.string().optional(),
     invite: z.string().optional(),
+    mode: z.enum(["signin", "signup", "forgot"]).optional(),
   }),
   head: () => ({
     meta: [
@@ -50,7 +51,7 @@ function AuthPage() {
   const search = Route.useSearch();
   const inviteToken = search.invite;
 
-  const [mode, setMode] = useState<Mode>(inviteToken ? "signup" : "signin");
+  const [mode, setMode] = useState<Mode>(inviteToken ? "signup" : (search.mode ?? "signin"));
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({
     email: "",
