@@ -15,7 +15,11 @@ export const Route = createFileRoute("/_authenticated/notifications")({
 
 function NotificationsPage() {
   const qc = useQueryClient();
-  const { data = [], isLoading } = useQuery({ queryKey: ["notifications"], queryFn: () => listRows<Notification>("notifications", { orderBy: "created_at" }) });
+  const { data: rawData = [], isLoading } = useQuery({ queryKey: ["notifications"], queryFn: () => listRows<Notification>("notifications", { orderBy: "created_at" }) });
+  const data = rawData.filter((n, idx, arr) => {
+    const key = `${n.title}::${n.body ?? ""}`;
+    return arr.findIndex((x) => `${x.title}::${x.body ?? ""}` === key) === idx;
+  });
   const markAll = useMutation({
     mutationFn: () => api("/api/notifications/read-all", { method: "POST" }),
     onSuccess: () => qc.invalidateQueries(), onError: (e: Error) => toast.error(e.message),
@@ -37,20 +41,42 @@ function NotificationsPage() {
         {data.map((n, i) => {
           const Icon = n.severity === "critical" ? OctagonAlert : n.severity === "warning" ? AlertTriangle : Info;
           return (
-            <li key={n.id} onClick={() => !n.is_read && markOne.mutate(n.id)}
-              className={`animate-slide-in flex cursor-pointer items-start gap-4 rounded-2xl border bg-card p-4 shadow-soft transition hover:border-primary/30 ${n.is_read ? "opacity-70" : "border-l-4 border-l-primary"}`}
+            <li key={n.id}
+              className={`animate-slide-in flex items-start gap-4 rounded-2xl border bg-card p-4 shadow-soft transition ${n.is_read ? "opacity-65 text-muted-foreground" : "border-l-4 border-l-primary text-black"}`}
               style={{ animationDelay: `${Math.min(i, 10) * 40}ms` }}>
-              <Icon className={`mt-0.5 size-5 shrink-0 ${n.severity === "critical" ? "text-destructive" : n.severity === "warning" ? "text-sun" : "text-primary"}`} />
+              <Icon className={`mt-0.5 size-5 shrink-0 ${n.is_read ? "text-muted-foreground" : n.severity === "critical" ? "text-destructive" : n.severity === "warning" ? "text-sun" : "text-primary"}`} />
               <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="font-medium">{n.title}</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={n.is_read ? "font-medium text-muted-foreground" : "font-semibold text-black"}>{n.title}</span>
                   <span className="rounded-full bg-muted px-2 text-[10px] uppercase text-muted-foreground">{n.severity}</span>
-                  {!n.is_read && <span className="text-xs font-semibold text-primary">Unread</span>}
+                  {!n.is_read && <span className="text-xs font-semibold text-primary">Active</span>}
                 </div>
-                {n.body && <p className="mt-0.5 text-sm text-muted-foreground">{n.body}</p>}
-                <p className="mt-1 font-tech text-[11px] text-muted-foreground">{new Date(n.created_at).toLocaleString()}</p>
+                {n.body && <p className={`mt-0.5 text-sm ${n.is_read ? "text-muted-foreground" : "text-black/80"}`}>{n.body}</p>}
               </div>
-              <button aria-label="Delete notification" className="rounded-md p-1.5 text-muted-foreground hover:bg-destructive-soft hover:text-destructive" onClick={(e) => { e.stopPropagation(); del.mutate(n.id); }}><Trash2 className="size-4" /></button>
+              <div className="flex shrink-0 items-center gap-2">
+                {!n.is_read && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-8 text-xs"
+                    disabled={markOne.isPending}
+                    onClick={() => markOne.mutate(n.id)}
+                  >
+                    Mark as read
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label="Remove notification"
+                  className="h-8 px-2 text-muted-foreground hover:bg-destructive-soft hover:text-destructive"
+                  disabled={del.isPending}
+                  onClick={() => del.mutate(n.id)}
+                >
+                  <Trash2 className="size-4" />
+                  <span className="ml-1 text-xs">Remove</span>
+                </Button>
+              </div>
             </li>
           );
         })}

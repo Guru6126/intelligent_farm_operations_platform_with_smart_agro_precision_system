@@ -1,6 +1,6 @@
 
 import AIChatAssistant from "./AIChatAssistant";
-import { useState, type ReactNode } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import { ChatbotWidget } from "@/components/ChatbotWidget";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -30,6 +30,7 @@ import { useLocation } from "@tanstack/react-router";
 import { useFarm } from "@/lib/farm-context";
 import { roleLabel } from "@/lib/auth";
 import { listRows } from "@/services/crud";
+import { syncFarmNotifications } from "@/lib/notifications-sync";
 import { cn } from "@/lib/utils";
 import {
   Select,
@@ -63,6 +64,18 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const syncedNotifRef = useRef(false);
+
+  useEffect(() => {
+    if (farms.length === 0 || syncedNotifRef.current) return;
+    syncedNotifRef.current = true;
+    syncFarmNotifications(farms).then((created) => {
+      if (created > 0) {
+        qc.invalidateQueries({ queryKey: ["notifications"] });
+        qc.invalidateQueries({ queryKey: ["notifications-unread"] });
+      }
+    });
+  }, [farms, qc]);
 
   const { data: unread = [] } = useQuery({
     queryKey: ["notifications-unread"],

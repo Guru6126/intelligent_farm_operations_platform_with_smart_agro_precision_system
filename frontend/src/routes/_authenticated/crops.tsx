@@ -166,9 +166,8 @@ function CropsPage() {
         })}
       </div>
       <Tabs defaultValue="plans">
-        <TabsList><TabsTrigger value="plans">Crop plans</TabsTrigger><TabsTrigger value="activities">Activities</TabsTrigger><TabsTrigger value="harvests">Harvests</TabsTrigger></TabsList>
+        <TabsList><TabsTrigger value="plans">Crop plans</TabsTrigger><TabsTrigger value="harvests">Harvests</TabsTrigger></TabsList>
         <TabsContent value="plans"><ResourceTable config={cropCfg} /></TabsContent>
-        <TabsContent value="activities"><ResourceTable config={activityCfg} /></TabsContent>
         <TabsContent value="harvests"><ResourceTable config={harvestCfg} /></TabsContent>
       </Tabs>
     </div>

@@ -183,7 +183,26 @@ export function ResourceTable<T extends Row>({
 
       if (id) return updateRow(config.table, String(id), rest);
 
-      return insertRow(config.table, rest);
+      const created = await insertRow(config.table, rest);
+      if (config.table === "irrigation_schedules") {
+        const when = rest.scheduled_at
+          ? new Date(String(rest.scheduled_at)).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })
+          : "upcoming";
+        insertRow("notifications", {
+          title: `Irrigation planned (${String(rest.method ?? "drip")})`,
+          body: `Scheduled ${String(rest.method ?? "drip")} irrigation (${String(rest.water_litres ?? 0)} L) for ${when}.`,
+          severity: "info",
+          is_read: false,
+        }).catch(() => {});
+      } else if (config.table === "tasks") {
+        insertRow("notifications", {
+          title: `New task planned: ${String(rest.title ?? "Task")}`,
+          body: rest.due_date ? `Due on ${String(rest.due_date).slice(0, 10)}.` : "Added to your task list.",
+          severity: "info",
+          is_read: false,
+        }).catch(() => {});
+      }
+      return created;
     },
     onSuccess: () => {
       toast.success(`${config.singular} saved`);
