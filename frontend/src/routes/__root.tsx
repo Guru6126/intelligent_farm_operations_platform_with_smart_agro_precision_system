@@ -79,9 +79,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "AgroPrecision — Intelligent Farm Operations Platform" },
+      { title: "Farmverse Nexus — Intelligent Farm Operations Platform" },
       { name: "description", content: "Manage farms, crops, inventory, irrigation, equipment, labour and analytics in one smart agro platform." },
-      { property: "og:title", content: "AgroPrecision — Intelligent Farm Operations Platform" },
+      { property: "og:title", content: "Farmverse Nexus — Intelligent Farm Operations Platform" },
       { property: "og:description", content: "Manage farms, crops, inventory, irrigation, equipment, labour and analytics in one smart agro platform." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

@@ -12,10 +12,10 @@ export const Route = createFileRoute("/reset-password")({
   validateSearch: z.object({ token: z.string().optional() }),
   head: () => ({
     meta: [
-      { title: "Set a new password — AgroPrecision" },
-      { name: "description", content: "Choose a new password for your AgroPrecision account." },
-      { property: "og:title", content: "Set a new password — AgroPrecision" },
-      { property: "og:description", content: "Reset your AgroPrecision password." },
+      { title: "Set a new password — Farmverse Nexus" },
+      { name: "description", content: "Choose a new password for your Farmverse Nexus account." },
+      { property: "og:title", content: "Set a new password — Farmverse Nexus" },
+      { property: "og:description", content: "Reset your Farmverse Nexus password." },
     ],
   }),
   component: Reset,

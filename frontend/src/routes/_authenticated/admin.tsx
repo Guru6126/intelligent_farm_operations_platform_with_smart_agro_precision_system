@@ -10,7 +10,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
   beforeLoad: ({ context }) => {
     if (!context.session.roles.includes("admin")) throw redirect({ to: "/dashboard" });
   },
-  head: () => ({ meta: [{ title: "User Management — AgroPrecision" }, { name: "description", content: "Manage user accounts and roles." }] }),
+  head: () => ({ meta: [{ title: "User Management — Farmverse Nexus" }, { name: "description", content: "Manage user accounts and roles." }] }),
   component: AdminPage,
 });
 

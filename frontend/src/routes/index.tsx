@@ -6,9 +6,9 @@ import hero from "@/assets/hero-farm.jpg";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "AgroPrecision — Smart Farm Operations Platform" },
+      { title: "Farmverse Nexus — Smart Farm Operations Platform" },
       { name: "description", content: "One connected platform for farms, plots, crops, inventory, irrigation, equipment, labour, weather and reports." },
-      { property: "og:title", content: "AgroPrecision — Smart Farm Operations Platform" },
+      { property: "og:title", content: "Farmverse Nexus — Smart Farm Operations Platform" },
       { property: "og:description", content: "One connected platform for farms, crops, irrigation, equipment and analytics." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -39,7 +39,7 @@ function Landing() {
         <div className="absolute inset-0 -z-10 bg-hero" />
         <nav className="mx-auto flex max-w-6xl items-center gap-2 px-6 py-6 text-primary-foreground">
           <div className="grid size-9 place-items-center rounded-xl bg-accent text-accent-foreground"><Leaf className="size-5" /></div>
-          <span className="font-display text-lg font-bold">AgroPrecision</span>
+          <span className="font-display text-lg font-bold">Farmverse Nexus</span>
           <div className="ml-auto flex gap-2">
             <Button asChild variant="outline" size="sm"><Link to="/auth">Sign in</Link></Button>
           </div>
@@ -71,7 +71,7 @@ function Landing() {
           ))}
         </div>
       </section>
-      <footer className="border-t py-8 text-center text-sm text-muted-foreground">AgroPrecision · Intelligent Farm Operations Platform</footer>
+      <footer className="border-t py-8 text-center text-sm text-muted-foreground">Farmverse Nexus · Intelligent Farm Operations Platform</footer>
     </div>
   );
 }

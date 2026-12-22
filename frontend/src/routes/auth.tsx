@@ -30,9 +30,9 @@ export const Route = createFileRoute("/auth")({
   }),
   head: () => ({
     meta: [
-      { title: "Sign in — AgroPrecision" },
-      { name: "description", content: "Sign in or create your AgroPrecision farm operations account." },
-      { property: "og:title", content: "Sign in — AgroPrecision" },
+      { title: "Sign in — Farmverse Nexus" },
+      { name: "description", content: "Sign in or create your Farmverse Nexus farm operations account." },
+      { property: "og:title", content: "Sign in — Farmverse Nexus" },
       { property: "og:description", content: "Access your farm operations dashboard." },
     ],
   }),
@@ -160,7 +160,7 @@ const submit = async (e: React.FormEvent) => {
             <div className="grid size-9 place-items-center rounded-xl bg-forest text-lime">
               <Leaf className="size-5" />
             </div>
-            <span className="font-display text-lg font-bold">AgroPrecision</span>
+            <span className="font-display text-lg font-bold">Farmverse Nexus</span>
           </Link>
           <div>
             <h1 className="text-3xl font-bold">

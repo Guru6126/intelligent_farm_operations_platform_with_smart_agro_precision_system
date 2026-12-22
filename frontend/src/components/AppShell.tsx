@@ -111,7 +111,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           <div className="leading-tight">
             <div className="font-display text-base font-bold">
-              AgroPrecision
+              Farmverse Nexus 
             </div>
           </div>
 
